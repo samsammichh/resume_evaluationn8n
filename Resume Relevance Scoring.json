@@ -1,0 +1,737 @@
+{
+  "name": "Resume Relevance Scoring",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1UeBbMJQUgNCEh9aFqaDXF-saQZY6qKZ9",
+          "mode": "list",
+          "cachedResultName": "Resumes",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1UeBbMJQUgNCEh9aFqaDXF-saQZY6qKZ9"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -48
+      ],
+      "id": "3bcfdfaf-b3ff-41c2-95ea-d39188a09923",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EloZuzJjOXuoeD79",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json[\"id\"] }}\n",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -80,
+        -48
+      ],
+      "id": "fd05ff4f-6a23-43ba-861a-fb85a2f95933",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EloZuzJjOXuoeD79",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "'1ZfmPREoC3oyGXJ6hwnyb8UFcqUZ9O4BB' in parents",
+        "limit": 1,
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        304,
+        128
+      ],
+      "id": "3ac7e253-65ad-462f-8d87-e38fabb965e1",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EloZuzJjOXuoeD79",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json[\"id\"] }}\n",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        496,
+        128
+      ],
+      "id": "3bb08957-abf7-471a-b6a8-6feac2315514",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EloZuzJjOXuoeD79",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "6db9862b-891d-4aa2-885b-55f31a217e11",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        128
+      ],
+      "id": "eb264771-e7e3-44d6-adcd-d93d87f5f022",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Extract candidate details from the resume text below.\n\nReturn STRICT JSON only.\nDo not include any explanation, markdown, or extra text.\n\n{\n  \"name\": \"\",\n  \"email\": \"\",\n  \"phone\": \"\"\n}\n\nResume text:\n{{ $json[\"text\"] }}\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        -256
+      ],
+      "id": "b83f3a59-da78-49da-b634-115a2f90062b",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yR8TaPOLIZk9uKTO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Return a JSON object that strictly follows this schema.\nDo not return a string. Do not escape characters.\n\n{\n  \"relevance_score\": number,\n  \"explanation\": string\n}\n\nResume:\n{{ $node[\"Extract from File\"].json[\"text\"] }}\n\nJob Description:\n{{ $json[\"text\"] }}\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        128
+      ],
+      "id": "2aecfe79-5058-4afa-a2c3-36c048818041",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yR8TaPOLIZk9uKTO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1536,
+        -240
+      ],
+      "id": "4cbe518d-9cbd-4f3f-a3b0-d081f8a86ca8",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $json.content.parts[0].text;\nconst parsed = JSON.parse(rawText);\nreturn [parsed];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        -48
+      ],
+      "id": "29ce0ea9-1419-4d26-9948-8f51f3eb7b53",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $json.content.parts[0].text;\nconst parsed = JSON.parse(rawText);\nreturn [parsed];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -256
+      ],
+      "id": "42cedafa-f576-4439-b32e-8ba945d37e3b",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1FV4nEcIxPD_mNcJYxTLODFIOKd5UUXXjgUWefLdBJ28"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "='{{$json.phone}}\n",
+            "Name": "={{$json.name}}",
+            "Email": "={{$json.email}}",
+            "Resume Link": "={{$node[\"Google Drive Trigger\"].json[\"webViewLink\"]}}",
+            "Score": "={{$json.relevance_score}}",
+            "Explanation": "={{$json.explanation}}",
+            "Timestamp": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume Link",
+              "displayName": "Resume Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Explanation",
+              "displayName": "Explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "relevance_score",
+              "displayName": "relevance_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1728,
+        -240
+      ],
+      "id": "970be724-91d3-4bd8-b59f-d6d7c595bdb8",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pEXUfcRjrotqtZvX",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "looks for resumes every minute in Resume Evaluator/Resumes folder and triggers workflow\n",
+        "height": 128,
+        "width": 182
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        -192
+      ],
+      "id": "cff417c4-76e1-4f6b-8ede-07be37bdbc63",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "downloads the resume \n",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        112
+      ],
+      "id": "45a80ba9-4519-43e7-ac55-a42c3a8bcf01",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "extracts text from the resume \n",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        -144
+      ],
+      "id": "559b42e3-9fd6-4d85-bfd0-ecb63f7e8ab5",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "filters out name,phone and email",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        304,
+        -368
+      ],
+      "id": "803e1e1f-8979-4fba-9bce-5d777bc5d6c2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "converts the text to json format\n-name\n-email\n-phone\n",
+        "height": 112,
+        "width": 166
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -384
+      ],
+      "id": "7d16186f-b32d-477d-bff7-77c891155be7",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "searches fo JD in Resume Evaluator/JD folder in google drive\n",
+        "height": 96,
+        "width": 166
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        288
+      ],
+      "id": "550ab2a4-ae02-4f46-b4c4-b07e468300f2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "doanloads the JD",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        304
+      ],
+      "id": "3bda57b8-ad01-46a1-b735-2f5853604ecc",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "extracts text from the JD\n",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        288
+      ],
+      "id": "97daa281-922e-4f32-b0d8-85b125a3463b",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "ai model evaluates the resume from the provided JD\n",
+        "height": 80,
+        "width": 192
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        896,
+        272
+      ],
+      "id": "125e7e5c-fb0a-4a19-82d1-5c8db99b2d8b",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "converts to Json\n-score\n-explanation",
+        "height": 80,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        112
+      ],
+      "id": "545817fe-3e4e-44c9-8721-2e0df887b183",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "merges the name,mail,phoen from branch 1 and\nscore, explanation from branch 2",
+        "height": 96,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        -368
+      ],
+      "id": "35e08ca0-cb61-4587-9138-649c3a2cd302",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "updates the row in google sheets\n-name\n-email\n-phone\n-score\n-explanation"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        -96
+      ],
+      "id": "4a66ff23-b142-4d64-ba42-937eea5214ad",
+      "name": "Sticky Note11"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "d29091cb-e7c6-4413-bdfa-2780189191d3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "809066fd79c7493229d8b5ffc008257082ff0c8e7ef598ff1ace44186290135d"
+  },
+  "id": "tyIboP6CQfbt76xw",
+  "tags": []
+}
